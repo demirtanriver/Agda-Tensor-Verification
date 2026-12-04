@@ -3,8 +3,8 @@ module LU where
 open import Array
 open ArOps
 
-open import Data.Nat using (ℕ; zero; suc)
-open import Data.Fin using (Fin; zero; suc)
+open import Data.Nat using (ℕ; zero; suc) renaming (_+_ to _+ℕ_)
+open import Data.Fin using (Fin; zero; suc) renaming (_↑ˡ_ to inject+; _↑ʳ_ to raise)
 open import Data.Product using (_×_; _,_) renaming (proj₁ to fst ; proj₂ to snd)
 
 open import Effect.Applicative using (RawApplicative)
@@ -38,7 +38,7 @@ open Tests
 matMulFloat : ∀ {s p q} → Ar (s ⊗ p) Float → Ar (p ⊗ q) Float → Ar (s ⊗ q) Float
 matMulFloat a b = matmul Float 0.0 _+_ _*_ a b 
 
--- test matrices to practice matrix multiplication
+-- test matrices
 matA : Ar (ι 2 ⊗ ι 2) Float 
 matA ( ι zero ⊗ ι zero ) = 1.0
 matA ( ι zero ⊗ ι (suc zero) ) = 2.0
@@ -107,4 +107,24 @@ lu-unblocked {X} (suc n) A = (L , U)
 
 testLU = lu-unblocked 2 matA
 checkA = matMulFloat (fst testLU) (snd testLU)
+
+splitMat : {X : Set} (a : ℕ) {m1 : ℕ} (b : ℕ) {m2 : ℕ} 
+        → Ar (ι (a +ℕ m1) ⊗ ι (b +ℕ m2)) X
+        → Ar (ι a ⊗ ι b) X × Ar (ι a ⊗ ι m2) X × Ar (ι m1 ⊗ ι b) X × Ar (ι m1 ⊗ ι m2) X
+
+splitMat {X} a {m1} b {m2} A = (A11 , A12 , A21 , A22)
+  where
+    A11 : Ar (ι a ⊗ ι b) X
+    A11 (ι i ⊗ ι j) = A ( ι (inject+ i m1) ⊗ ι (inject+ j m2) )
+
+    A12 : Ar (ι a ⊗ ι m2) X
+    A12 (ι i ⊗ ι j) = A ( ι (inject+ i m1) ⊗ ι (raise b j) )
+
+    A21 : Ar (ι m1 ⊗ ι b) X
+    A21 (ι i ⊗ ι j) = A ( ι (raise a i) ⊗ ι (inject+ j m2) )
+
+    A22 : Ar (ι m1 ⊗ ι m2) X
+    A22 (ι i ⊗ ι j) = A ( ι (raise a i) ⊗ ι (raise b j) )
+
+
 
