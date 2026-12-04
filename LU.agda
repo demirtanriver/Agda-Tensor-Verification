@@ -59,7 +59,9 @@ matAB = matMulFloat matA matB
 
 
 lu-unblocked : {X : Set} {{ops : NumOps X}} (n : ℕ) → Ar (ι n ⊗ ι n) X → Ar (ι n ⊗ ι n) X × Ar (ι n ⊗ ι n) X
+
 lu-unblocked zero A = ((λ _ → zeroval) , (λ _ → zeroval))
+
 lu-unblocked {X} (suc n) A = (L , U)
   where
     pivot : X
@@ -108,23 +110,48 @@ lu-unblocked {X} (suc n) A = (L , U)
 testLU = lu-unblocked 2 matA
 checkA = matMulFloat (fst testLU) (snd testLU)
 
-splitMat : {X : Set} (a : ℕ) {m1 : ℕ} (b : ℕ) {m2 : ℕ} 
-        → Ar (ι (a +ℕ m1) ⊗ ι (b +ℕ m2)) X
-        → Ar (ι a ⊗ ι b) X × Ar (ι a ⊗ ι m2) X × Ar (ι m1 ⊗ ι b) X × Ar (ι m1 ⊗ ι m2) X
+splitMat : {X : Set} (r1 : ℕ) {r2 : ℕ} (c1 : ℕ) {c2 : ℕ} 
+        → Ar (ι (r1 +ℕ r2) ⊗ ι (c1 +ℕ c2)) X
+        → Ar (ι r1 ⊗ ι c1) X × Ar (ι r1 ⊗ ι c2) X × Ar (ι r2 ⊗ ι c1) X × Ar (ι r2 ⊗ ι c2) X
 
-splitMat {X} a {m1} b {m2} A = (A11 , A12 , A21 , A22)
+splitMat {X} r1 {r2} c1 {c2} A = (A11 , A12 , A21 , A22)
   where
-    A11 : Ar (ι a ⊗ ι b) X
-    A11 (ι i ⊗ ι j) = A ( ι (inject+ i m1) ⊗ ι (inject+ j m2) )
+    A11 : Ar (ι r1 ⊗ ι c1) X
+    A11 (ι i ⊗ ι j) = A ( ι (inject+ i r2) ⊗ ι (inject+ j c2) )
 
-    A12 : Ar (ι a ⊗ ι m2) X
-    A12 (ι i ⊗ ι j) = A ( ι (inject+ i m1) ⊗ ι (raise b j) )
+    A12 : Ar (ι r1 ⊗ ι c2) X
+    A12 (ι i ⊗ ι j) = A ( ι (inject+ i r2) ⊗ ι (raise c1 j) )
 
-    A21 : Ar (ι m1 ⊗ ι b) X
-    A21 (ι i ⊗ ι j) = A ( ι (raise a i) ⊗ ι (inject+ j m2) )
+    A21 : Ar (ι r2 ⊗ ι c1) X
+    A21 (ι i ⊗ ι j) = A ( ι (raise r1 i) ⊗ ι (inject+ j c2) )
 
-    A22 : Ar (ι m1 ⊗ ι m2) X
-    A22 (ι i ⊗ ι j) = A ( ι (raise a i) ⊗ ι (raise b j) )
+    A22 : Ar (ι r2 ⊗ ι c2) X
+    A22 (ι i ⊗ ι j) = A ( ι (raise r1 i) ⊗ ι (raise c1 j) )
 
+
+merge1D : {X : Set} {a m : ℕ}
+        → Vec a X
+        → Vec m X
+        → Vec (a +ℕ m) X
+merge1D {a = zero} v1 v2 (ι i) = v2 (ι i)
+merge1D {a = suc a} v1 v2 (ι zero) = v1 (ι zero)
+merge1D {a = suc a} v1 v2 (ι (suc i)) = merge1D (λ k → v1 (ιsuc k)) v2 (ι i)
+
+
+mergeMat : {X : Set} {r1 r2 c1 c2 : ℕ}
+        → Ar (ι r1 ⊗ ι c1) X 
+        × Ar (ι r1 ⊗ ι c2) X
+        × Ar (ι r2 ⊗ ι c1) X
+        × Ar (ι r2 ⊗ ι c2) X
+        → Ar (ι (r1 +ℕ r2) ⊗ ι (c1 +ℕ c2)) X
+
+mergeMat {X} {r1} {r2} {c1} {c2} (A11 , A12 , A21 , A22) = 
+  unnest (merge1D topRows bottomRows)
+  where
+    topRows : Vec r1 (Vec (c1 +ℕ c2) X)
+    topRows r = merge1D (nest A11 r) (nest A12 r)
+
+    bottomRows : Vec r2 (Vec (c1 +ℕ c2) X)
+    bottomRows r = merge1D (nest A21 r) (nest A22 r)
 
 
