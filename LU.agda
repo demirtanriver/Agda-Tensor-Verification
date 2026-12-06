@@ -10,29 +10,7 @@ open import Data.Product using (_×_; _,_) renaming (proj₁ to fst ; proj₂ to
 open import Effect.Applicative using (RawApplicative)
 open RawApplicative {{...}} hiding (_⊗_)
 
-open import Agda.Builtin.Float using ( Float ; primFloatPlus ; primFloatMinus ; primFloatTimes; primFloatDiv)
 
-record NumOps (X : Set) : Set where
-  infixl 6 _+_ _-_
-  infixl 7 _*_ _/_
-  field
-    zeroval : X
-    oneval : X
-    _+_ : X → X → X
-    _-_ : X → X → X
-    _*_ : X → X → X
-    _/_ : X → X → X
-
-open NumOps {{...}}
-
-instance
-  FloatOps : NumOps Float
-  FloatOps .NumOps.zeroval = 0.0
-  FloatOps .NumOps.oneval = 1.0
-  FloatOps .NumOps._+_ = primFloatPlus
-  FloatOps .NumOps._-_ = primFloatMinus
-  FloatOps .NumOps._*_ = primFloatTimes
-  FloatOps .NumOps._/_ = primFloatDiv
 
 open Tests
 matMulFloat : ∀ {s p q} → Ar (s ⊗ p) Float → Ar (p ⊗ q) Float → Ar (s ⊗ q) Float
